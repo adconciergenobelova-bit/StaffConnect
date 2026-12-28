@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Clock In/Out System</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --success-bg: #dcfce7;
+            --danger: #dc2626;
+            --danger-bg: #fee2e2;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --input-bg: #f1f5f9;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding: 1.5rem 1rem;
+        }
+
+        .container { max-width: 860px; margin: 0 auto; }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        header h1 { font-size: 1.75rem; font-weight: 800; color: var(--primary); }
+        header p { color: var(--text-muted); font-size: 0.95rem; }
+
+        /* ── Cards ── */
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+            padding: 2rem;
+            margin-bottom: 1.75rem;
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1.25rem;
+            color: var(--text-main);
+        }
+
+        /* ── Clock ── */
+        .clock-box { text-align: center; margin-bottom: 1.5rem; }
+        .clock-box .time {
+            font-size: 3rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+            color: var(--primary);
+        }
+        .clock-box .date { color: var(--text-muted); font-size: 0.95rem; font-weight: 500; }
+
+        /* ── Form ── */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+        .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        input, select {
+            padding: 0.7rem 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            background: var(--input-bg);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+        }
+
+        /* ── Buttons ── */
+        .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+        .btn {
+            padding: 0.65rem 1.6rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: transform 0.15s, opacity 0.2s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: var(--danger); color: #fff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+        .btn-outline:hover { background: var(--input-bg); }
+        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+        .btn-icon { width: 18px; height: 18px; }
+
+        /* ── Active panel ── */
+        .active-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--success-bg);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .active-panel.out { background: var(--danger-bg); }
+        .active-info { display: flex; flex-direction: column; gap: 0.15rem; }
+        .active-info .name { font-weight: 700; font-size: 1.05rem; }
+        .active-info .meta { font-size: 0.85rem; color: var(--text-muted); }
+        .timer {
+            font-size: 1.5rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--success);
+        }
+
+        /* ── Stats bar ── */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+        @media (max-width: 600px) { .stats-bar { grid-template-columns: 1fr 1fr; } }
+        .stat-card {
+            background: var(--input-bg);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .stat-card .num { font-size: 1.6rem; font-weight: 800; color: var(--primary); }
+        .stat-card .label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.03em; }
+
+        /* ── Table ── */
+        .logs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .filter-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+        .filter-bar input, .filter-bar select { padding: 0.45rem 0.7rem; font-size: 0.85rem; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+        th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            background: var(--input-bg);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+        tr:last-child td { border-bottom: none; }
+        .badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .badge-in { background: var(--success-bg); color: var(--success); }
+        .badge-out { background: var(--danger-bg); color: var(--danger); }
+        .empty-state { text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); }
+
+        /* ── Summary cards ── */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .summary-card {
+            background: var(--input-bg);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+        }
+        .summary-card h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+        .summary-card .detail { font-size: 0.85rem; color: var(--text-muted); }
+
+        /* ── Export ── */
+        .export-bar { display: flex; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+        .location-panel { margin-top: 1.25rem; }
+        .location-panel h3 { font-size: 0.95rem; margin-bottom: 0.4rem; }
+        .location-details { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.65rem; }
+        .location-map { width: 100%; height: 320px; border: 0; border-radius: 8px; }
+        .auth-container { max-width: 520px; margin: 0 auto; }
+        .auth-card { margin-bottom: 1.25rem; }
+        .auth-card h2 { margin-bottom: 1rem; }
+        .auth-form { display: grid; gap: 1rem; }
+        .auth-form + .auth-form { border-top: 1px solid var(--border); margin-top: 1.5rem; padding-top: 1.5rem; }
+        .auth-status { min-height: 1.5rem; margin: 0.75rem 0; color: var(--danger); font-size: 0.9rem; }
+        .auth-note { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem; }
+        .account-info { color: var(--text-muted); font-size: 0.9rem; }
+        .admin-banner { background: #dbeafe; color: #1e40af; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <section class="auth-container" id="authScreen">
+        <header>
+            <div>
+                <h1>StaffConnect</h1>
+                <p>Attendance Tracking System</p>
+            </div>
+        </header>
+        <div class="card auth-card">
+            <h2>Connect to your attendance workspace</h2>
+            <p class="auth-note">Use your Supabase project URL and publishable/anon key. Never enter a service-role key here.</p>
+            <form class="auth-form" id="configForm">
+                <div class="form-group">
+                    <label for="supabaseUrl">Supabase project URL</label>
+                    <input type="url" id="supabaseUrl" placeholder="https://your-project.supabase.co" required>
+                </div>
+                <div class="form-group">
+                    <label for="supabaseKey">Supabase publishable or anon key</label>
+                    <input type="password" id="supabaseKey" autocomplete="off" required>
+                </div>
+                <button class="btn btn-primary" type="submit">Connect</button>
+            </form>
+            <div class="auth-status" id="authStatus" role="status" aria-live="polite"></div>
+        </div>
+        <div class="card auth-card">
+            <h2>Sign in</h2>
+            <form class="auth-form" id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-primary" type="submit">Sign in</button>
+            </form>
+            <form class="auth-form" id="registerForm">
+                <h2>Create employee account</h2>
+                <div class="form-group">
+                    <label for="registerEmployeeId">Employee ID</label>
+                    <input type="text" id="registerEmployeeId" autocomplete="off" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerName">Full Name</label>
+                    <input type="text" id="registerName" autocomplete="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerDepartment">Department</label>
+                    <select id="registerDepartment">
+                        <option value="General">General</option>
+                        <option value="Engineering">Engineering</option>
+                        <option value="Sales">Sales</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="HR">Human Resources</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Operations">Operations</option>
+                        <option value="Support">Support</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="registerEmail">Email</label>
+                    <input type="email" id="registerEmail" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label for="registerPassword">Password (at least 8 characters)</label>
+                    <input type="password" id="registerPassword" autocomplete="new-password" minlength="8" required>
+                </div>
+                <button class="btn btn-success" type="submit">Register as employee</button>
+            </form>
+        </div>
+    </section>
+
+    <div class="container" id="appContainer" hidden>
+        <header>
+            <div>
+                <h1>StaffConnect</h1>
+                <p>Attendance Tracking System</p>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                <span class="account-info" id="accountInfo"></span>
+                <button class="btn btn-outline btn-sm" id="exportBtn">&#8615; Export CSV</button>
+                <button class="btn btn-outline btn-sm" id="signOutBtn">Sign out</button>
+            </div>
+        </header>
+        <div class="admin-banner" id="adminBanner" hidden>Admin view — analyzing attendance across all employees.</div>
+
+        <!-- Stats -->
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-card"><div class="num" id="statTotal">0</div><div class="label">Total Logs</div></div>
+            <div class="stat-card"><div class="num" id="statClockedIn">0</div><div class="label">Clocked In</div></div>
+            <div class="stat-card"><div class="num" id="statClockedOut">0</div><div class="label">Clocked Out</div></div>
+            <div class="stat-card"><div class="num" id="statUnique">0</div><div class="label">Employees</div></div>
+        </div>
+
+        <!-- Clock & Active Panel -->
+        <div class="card">
+            <div class="clock-box">
+                <div class="time" id="liveClock">00:00:00</div>
+                <div class="date" id="liveDate"></div>
+            </div>
+
+            <div id="activePanel"></div>
+
+            <p class="account-info" id="employeeInfo"></p>
+
+            <div class="actions">
+                <button class="btn btn-success" id="clockInBtn">
+                    <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14"/></svg>
+                    Clock In
+                </button>
+                <button class="btn btn-danger" id="clockOutBtn">
+                    <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                    Clock Out
+                </button>
+            </div>
+            <section class="location-panel" aria-live="polite">
+                <h3 id="locationMapTitle">Clock location</h3>
+                <div class="location-details" id="locationMapDetails">Choose View map on a log entry to load its map. Map views are provided by OpenStreetMap and share the selected coordinates with that service.</div>
+                <iframe class="location-map" id="locationMap" title="Map of recorded clock location" hidden loading="lazy" referrerpolicy="no-referrer"></iframe>
+            </section>
+        </div>
+
+        <!-- Today's Logs -->
+        <div class="card">
+            <div class="logs-header">
+                <h2>Today's Logs</h2>
+            </div>
+
+            <div class="filter-bar">
+                <input type="text" id="searchInput" placeholder="Search name or ID...">
+                <select id="filterAction">
+                    <option value="all">All Actions</option>
+                    <option value="IN">Clock In</option>
+                    <option value="OUT">Clock Out</option>
+                </select>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Dept.</th>
+                            <th>Action</th>
+                            <th>Time</th>
+                            <th>Location</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsBody"></tbody>
+                </table>
+                <div class="empty-state" id="emptyMsg">No logs recorded today.</div>
+            </div>
+        </div>
+
+        <!-- Employee Summary -->
+        <div class="card">
+            <h2>Employee Summary (Today)</h2>
+            <div class="summary-grid" id="summaryGrid"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        // ── State ──
+        const CONFIG_KEY = 'staffconnect_supabase_config';
+        let logs = [];
+        let supabaseClient = null;
+        let currentUser = null;
+        let isAdmin = false;
+
+        // ── DOM refs ──
+        const authScreen = document.getElementById('authScreen');
+        const appContainer = document.getElementById('appContainer');
+        const authStatus = document.getElementById('authStatus');
+        const configForm = document.getElementById('configForm');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const supabaseUrlInput = document.getElementById('supabaseUrl');
+        const supabaseKeyInput = document.getElementById('supabaseKey');
+        const accountInfo = document.getElementById('accountInfo');
+        const employeeInfo = document.getElementById('employeeInfo');
+        const adminBanner = document.getElementById('adminBanner');
+        const liveClockEl = document.getElementById('liveClock');
+        const liveDateEl = document.getElementById('liveDate');
+        const clockInBtn = document.getElementById('clockInBtn');
+        const clockOutBtn = document.getElementById('clockOutBtn');
+        const logsBody = document.getElementById('logsBody');
+        const emptyMsg = document.getElementById('emptyMsg');
+        const activePanel = document.getElementById('activePanel');
+        const searchInput = document.getElementById('searchInput');
+        const filterAction = document.getElementById('filterAction');
+        const summaryGrid = document.getElementById('summaryGrid');
+        const exportBtn = document.getElementById('exportBtn');
+        const signOutBtn = document.getElementById('signOutBtn');
+        const locationMapTitle = document.getElementById('locationMapTitle');
+        const locationMapDetails = document.getElementById('locationMapDetails');
+        const locationMap = document.getElementById('locationMap');
+
+        // ── Helpers ──
+        function setAuthStatus(message, isError = true) {
+            authStatus.textContent = message;
+            authStatus.style.color = isError ? 'var(--danger)' : 'var(--success)';
+        }
+
+        function requireClient() {
+            if (!supabaseClient) throw new Error('Connect your Supabase project before continuing.');
+            return supabaseClient;
+        }
+
+        function configureClient(url, key) {
+            if (!window.supabase || !window.supabase.createClient) {
+                throw new Error('Supabase client library did not load. Check your internet connection and reload.');
+            }
+            supabaseClient = window.supabase.createClient(url, key);
+        }
+
+        function localDayBounds() {
+            const start = new Date(`${todayStr()}T00:00:00.000Z`);
+            return { start: start.toISOString(), end: new Date(start.getTime() + 86400000).toISOString() };
+        }
+
+        async function loadLogs() {
+            const bounds = localDayBounds();
+            const rows = [];
+            for (let offset = 0; ; offset += 1000) {
+                const { data, error } = await requireClient()
+                    .from('clock_events')
+                    .select('id,user_id,action,automatic,occurred_at,latitude,longitude,accuracy,employee_profiles(employee_id,full_name,department)')
+                    .gte('occurred_at', bounds.start)
+                    .lt('occurred_at', bounds.end)
+                    .order('occurred_at', { ascending: false })
+                    .order('id', { ascending: false })
+                    .range(offset, offset + 999);
+                if (error) throw error;
+                rows.push(...data);
+                if (data.length < 1000) break;
+            }
+
+            logs = rows.map(row => {
+                const profile = Array.isArray(row.employee_profiles) ? row.employee_profiles[0] : row.employee_profiles;
+                const timestamp = row.occurred_at;
+                return {
+                    id: row.id,
+                    userId: row.user_id,
+                    empId: profile.employee_id,
+                    name: profile.full_name,
+                    dept: profile.department,
+                    action: row.action,
+                    automatic: row.automatic,
+                    time: new Date(timestamp).toLocaleTimeString('en-US', { hour12: true }),
+                    timestamp,
+                    date: timestamp.slice(0, 10),
+                    location: row.latitude === null || row.longitude === null ? null : {
+                        latitude: row.latitude,
+                        longitude: row.longitude,
+                        accuracy: row.accuracy
+                    }
+                };
+            });
+            render();
+        }
+
+        async function saveEntries(entries) {
+            const rows = entries.map(entry => ({
+                user_id: currentUser.id,
+                action: entry.action,
+                automatic: entry.automatic,
+                latitude: entry.location.latitude,
+                longitude: entry.location.longitude,
+                accuracy: entry.location.accuracy
+            }));
+            const { error } = await requireClient().from('clock_events').insert(rows);
+            if (error) throw error;
+            await loadLogs();
+        }
+
+        async function activateSession(session) {
+            currentUser = session.user;
+            isAdmin = currentUser.app_metadata && currentUser.app_metadata.role === 'admin';
+            const { data, error } = await requireClient()
+                .from('employee_profiles')
+                .select('employee_id,full_name,department')
+                .eq('id', currentUser.id)
+                .single();
+            if (error) throw error;
+            accountInfo.textContent = `${currentUser.email}${isAdmin ? ' · Admin' : ''}`;
+            employeeInfo.textContent = `${data.full_name} · ${data.employee_id} · ${data.department}`;
+            adminBanner.hidden = !isAdmin;
+            await loadLogs();
+            authScreen.hidden = true;
+            appContainer.hidden = false;
+        }
+
+        async function initializeBackend() {
+            let config = null;
+            try {
+                config = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
+            } catch (error) {
+                setAuthStatus('Saved Supabase settings could not be read. Enter them again.');
+            }
+            if (!config || !config.url || !config.key) return;
+
+            supabaseUrlInput.value = config.url;
+            supabaseKeyInput.value = config.key;
+            try {
+                configureClient(config.url, config.key);
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) throw error;
+                if (data.session) await activateSession(data.session);
+                else setAuthStatus('Connected. Sign in or register an employee account.', false);
+            } catch (error) {
+                setAuthStatus(error.message);
+            }
+        }
+
+        function todayStr() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function getCurrentLocation() {
+            if (!navigator.geolocation) {
+                return Promise.reject(new Error('Location is not supported by this browser.'));
+            }
+
+            return new Promise((resolve, reject) => {
+                navigator.geolocation.getCurrentPosition(
+                    position => resolve({
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        accuracy: position.coords.accuracy
+                    }),
+                    error => {
+                        const messages = {
+                            1: 'Location permission was denied. Allow location access to record attendance.',
+                            2: 'Your location could not be determined. Please try again.',
+                            3: 'Getting your location timed out. Please try again.'
+                        };
+                        reject(new Error(messages[error.code] || 'Unable to get your location.'));
+                    },
+                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                );
+            });
+        }
+
+        function showLocation(logEntry) {
+            if (!logEntry.location) return;
+
+            const { latitude, longitude, accuracy } = logEntry.location;
+            const action = logEntry.automatic ? `${logEntry.action} (Auto)` : logEntry.action;
+            const padding = 0.01;
+            const bbox = [
+                longitude - padding,
+                latitude - padding,
+                longitude + padding,
+                latitude + padding
+            ].join('%2C');
+            locationMapTitle.textContent = `${action} location`;
+            locationMapDetails.textContent =
+                `${latitude.toFixed(6)}, ${longitude.toFixed(6)} (accuracy ±${Math.round(accuracy)} m) · ${logEntry.name} · ${logEntry.time}`;
+            locationMap.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${latitude}%2C${longitude}`;
+            locationMap.hidden = false;
+        }
+
+        function elapsed(startISO) {
+            const diff = Date.now() - new Date(startISO).getTime();
+            const h = Math.floor(diff / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+
+        // ── Live Clock ──
+        function tick() {
+            const now = new Date();
+            liveClockEl.textContent = now.toLocaleTimeString('en-US', { hour12: false });
+            liveDateEl.textContent = now.toLocaleDateString('en-US', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+        }
+        setInterval(tick, 1000);
+        tick();
+
+        // ── Clock In / Out ──
+        clockInBtn.addEventListener('click', async () => {
+            clockInBtn.disabled = true;
+            clockOutBtn.disabled = true;
+            try {
+                const location = await getCurrentLocation();
+                const latestEntry = logs.find(log => log.userId === currentUser.id);
+                const entries = [];
+                if (latestEntry && latestEntry.action === 'IN') {
+                    entries.push({
+                        action: 'OUT',
+                        automatic: true,
+                        location
+                    });
+                }
+                entries.push({
+                    action: 'IN',
+                    automatic: false,
+                    location
+                });
+                await saveEntries(entries);
+            } catch (error) {
+                alert(`Could not record clock-in: ${error.message}`);
+            } finally {
+                clockInBtn.disabled = false;
+                clockOutBtn.disabled = false;
+            }
+        });
+
+        clockOutBtn.addEventListener('click', async () => {
+            clockInBtn.disabled = true;
+            clockOutBtn.disabled = true;
+            try {
+                const location = await getCurrentLocation();
+                await saveEntries([{
+                    action: 'OUT',
+                    automatic: false,
+                    location
+                }]);
+            } catch (error) {
+                alert(`Could not record clock-out: ${error.message}`);
+            } finally {
+                clockInBtn.disabled = false;
+                clockOutBtn.disabled = false;
+            }
+        });
+
+        // ── Render ──
+        function render() {
+            const q = searchInput.value.trim().toLowerCase();
+            const filter = filterAction.value;
+            const today = todayStr();
+            const allToday = logs.filter(log => log.date === today);
+            const filtered = allToday.filter(log => {
+                if (q && !(log.name.toLowerCase().includes(q) || log.empId.toLowerCase().includes(q))) return false;
+                return filter === 'all' || log.action === filter;
+            });
+            const clockedOut = allToday.filter(log => log.action === 'OUT').length;
+            const uniqueSet = new Set(allToday.map(l => l.empId));
+            const latestByUser = new Map();
+            allToday.forEach(log => {
+                if (!latestByUser.has(log.userId)) latestByUser.set(log.userId, log);
+            });
+            const activeEmps = Array.from(latestByUser.values()).filter(log => log.action === 'IN');
+
+            document.getElementById('statTotal').textContent = allToday.length;
+            document.getElementById('statClockedIn').textContent = activeEmps.length;
+            document.getElementById('statClockedOut').textContent = clockedOut;
+            document.getElementById('statUnique').textContent = uniqueSet.size;
+
+            let activeHTML = '';
+            activeEmps.forEach(a => {
+                activeHTML += `
+                    <div class="active-panel">
+                        <div class="active-info">
+                            <span class="name">${esc(a.name)}</span>
+                            <span class="meta">${esc(a.empId)} &middot; ${esc(a.dept)} &middot; since ${a.time}</span>
+                        </div>
+                        <div class="timer" data-start="${a.timestamp}" id="timer-${a.empId}">${elapsed(a.timestamp)}</div>
+                    </div>`;
+            });
+            activePanel.innerHTML = activeHTML || '<div style="text-align:center;color:var(--text-muted);padding:0.5rem 0;">No employees currently clocked in</div>';
+
+            // Table
+            if (filtered.length === 0) {
+                logsBody.innerHTML = '';
+                emptyMsg.style.display = 'block';
+            } else {
+                emptyMsg.style.display = 'none';
+                logsBody.innerHTML = filtered.map(l => `
+                    <tr>
+                        <td><strong>${esc(l.empId)}</strong></td>
+                        <td>${esc(l.name)}</td>
+                        <td>${esc(l.dept)}</td>
+                        <td><span class="badge ${l.action === 'IN' ? 'badge-in' : 'badge-out'}">${l.action}${l.automatic ? ' (Auto)' : ''}</span></td>
+                        <td>${l.time}</td>
+                        <td>${l.location ? `<button class="btn btn-outline btn-sm map-btn" data-idx="${originalIndex(l)}">View map</button>` : '—'}</td>
+                    </tr>
+                `).join('');
+                document.querySelectorAll('.map-btn').forEach(btn => {
+                    btn.addEventListener('click', () => showLocation(logs[parseInt(btn.dataset.idx)]));
+                });
+            }
+
+            // Summary
+            const empMap = {};
+            allToday.forEach(l => {
+                if (!empMap[l.userId]) empMap[l.userId] = { name: l.name, empId: l.empId, dept: l.dept, logs: [] };
+                empMap[l.userId].logs.push(l);
+            });
+
+            let summaryHTML = '';
+            Object.values(empMap).forEach(e => {
+                let hoursWorked = '—';
+                const sorted = [...e.logs].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+                let totalMs = 0;
+                let currentIn = null;
+                sorted.forEach(s => {
+                    if (s.action === 'IN') currentIn = s;
+                    else if (currentIn) {
+                        totalMs += new Date(s.timestamp) - new Date(currentIn.timestamp);
+                        currentIn = null;
+                    }
+                });
+                if (currentIn) totalMs += Date.now() - new Date(currentIn.timestamp);
+
+                if (totalMs > 0) {
+                    const hrs = Math.floor(totalMs / 3600000);
+                    const mins = Math.floor((totalMs % 3600000) / 60000);
+                    hoursWorked = `${hrs}h ${mins}m`;
+                }
+
+                const stillIn = sorted.length > 0 && sorted[sorted.length - 1].action === 'IN';
+
+                summaryHTML += `
+                    <div class="summary-card">
+                        <h3>${esc(e.name)} <span style="font-weight:400;font-size:0.8rem;color:var(--text-muted);">(${esc(e.empId)})</span></h3>
+                        <div class="detail">${esc(e.dept)} &middot; ${hoursWorked} worked ${stillIn ? '&middot; <span style="color:var(--success)">Active</span>' : ''}</div>
+                        <div class="detail" style="margin-top:0.25rem;">${e.logs.filter(log => log.action === 'IN').length} clock-in${e.logs.filter(log => log.action === 'IN').length !== 1 ? 's' : ''}, ${e.logs.filter(log => log.action === 'OUT').length} clock-out${e.logs.filter(log => log.action === 'OUT').length !== 1 ? 's' : ''}</div>
+                    </div>`;
+            });
+            summaryGrid.innerHTML = summaryHTML || '<div style="color:var(--text-muted);">No employee data for today.</div>';
+        }
+
+        function originalIndex(logEntry) {
+            return logs.indexOf(logEntry);
+        }
+
+        function esc(str) {
+            const d = document.createElement('div');
+            d.textContent = str;
+            return d.innerHTML;
+        }
+
+        function csvCell(value) {
+            return `"${String(value === null || value === undefined ? '' : value).replace(/"/g, '""')}"`;
+        }
+
+        // Timer tick for active employees
+        setInterval(() => {
+            document.querySelectorAll('[data-start]').forEach(el => {
+                el.textContent = elapsed(el.dataset.start);
+            });
+        }, 1000);
+
+        // ── Filters ──
+        searchInput.addEventListener('input', render);
+        filterAction.addEventListener('change', render);
+
+        configForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                const url = new URL(supabaseUrlInput.value.trim());
+                if (url.protocol !== 'https:' && url.hostname !== 'localhost') {
+                    throw new Error('Use an HTTPS Supabase project URL (localhost is allowed for development).');
+                }
+                const config = { url: url.origin, key: supabaseKeyInput.value.trim() };
+                if (!config.key) throw new Error('Enter your Supabase publishable or anon key.');
+                configureClient(config.url, config.key);
+                localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+                const { data, error } = await supabaseClient.auth.getSession();
+                if (error) throw error;
+                if (data.session) await activateSession(data.session);
+                else setAuthStatus('Connected. Sign in or register an employee account.', false);
+            } catch (error) {
+                setAuthStatus(error.message);
+            }
+        });
+
+        loginForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                const { data, error } = await requireClient().auth.signInWithPassword({
+                    email: document.getElementById('loginEmail').value.trim(),
+                    password: document.getElementById('loginPassword').value
+                });
+                if (error) throw error;
+                await activateSession(data.session);
+            } catch (error) {
+                setAuthStatus(error.message);
+            }
+        });
+
+        registerForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                const { data, error } = await requireClient().auth.signUp({
+                    email: document.getElementById('registerEmail').value.trim(),
+                    password: document.getElementById('registerPassword').value,
+                    options: {
+                        data: {
+                            employee_id: document.getElementById('registerEmployeeId').value.trim(),
+                            full_name: document.getElementById('registerName').value.trim(),
+                            department: document.getElementById('registerDepartment').value
+                        }
+                    }
+                });
+                if (error) throw error;
+                if (data.session) await activateSession(data.session);
+                else setAuthStatus('Registration complete. Confirm your email, then sign in.', false);
+            } catch (error) {
+                setAuthStatus(error.message);
+            }
+        });
+
+        signOutBtn.addEventListener('click', async () => {
+            try {
+                const { error } = await requireClient().auth.signOut();
+                if (error) throw error;
+                currentUser = null;
+                isAdmin = false;
+                logs = [];
+                appContainer.hidden = true;
+                authScreen.hidden = false;
+                setAuthStatus('You have signed out.', false);
+            } catch (error) {
+                alert(`Could not sign out: ${error.message}`);
+            }
+        });
+
+        // ── Export CSV ──
+        exportBtn.addEventListener('click', () => {
+            const today = todayStr();
+            const rows = [['Employee ID', 'Name', 'Department', 'Action', 'Time', 'Timestamp', 'Latitude', 'Longitude', 'Accuracy (m)'].map(csvCell).join(',')];
+            logs.filter(l => l.date === today).forEach(l => {
+                const location = l.location || {};
+                rows.push([
+                    l.empId, l.name, l.dept, `${l.action}${l.automatic ? ' (Auto)' : ''}`, l.time, l.timestamp,
+                    location.latitude === undefined ? '' : location.latitude,
+                    location.longitude === undefined ? '' : location.longitude,
+                    location.accuracy === undefined ? '' : location.accuracy
+                ].map(csvCell).join(','));
+            });
+            const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `attendance_${today}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // ── Init ──
+        initializeBackend();
+    </script>
+</body>
+</html>
